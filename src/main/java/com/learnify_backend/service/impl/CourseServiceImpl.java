@@ -26,6 +26,19 @@ import java.util.List;
 import java.util.stream.Collectors;
 // import java.lang.String;
 import java.util.ArrayList;
+import com.learnify_backend.dto.CourseDetailsDto;
+import com.learnify_backend.dto.CourseDetailsResponse;
+import com.learnify_backend.dto.InstructorDto;
+import com.learnify_backend.dto.RatingAndReviewDto;
+import com.learnify_backend.dto.ReviewerDto;
+import com.learnify_backend.dto.SectionDto;
+import com.learnify_backend.dto.SubSectionDto;
+
+import com.learnify_backend.entity.RatingAndReview;
+import com.learnify_backend.entity.Section;
+import com.learnify_backend.entity.SubSection;
+
+import java.util.ArrayList;
 
 @RequiredArgsConstructor
 @Service
@@ -156,9 +169,227 @@ public class CourseServiceImpl implements CourseService {
         long id = userRepository.findByEmail(username)
                 .orElseThrow(() -> new RuntimeException("Instructor not found"))
                 .getId();
-        List<Course> courses = courseRepository.findByInstructor_Id(id);
+        List<Course> courses = courseRepository.findByInstructorId(id);
         return courses.stream()
                 .map(course -> modelMapper.map(course, CourseResponseDto.class))
                 .collect(Collectors.toList());
+    }
+
+    
+
+    @Override
+    public CourseDetailsResponse getCourseDetails(Long courseId) {
+
+        Course course = courseRepository.findById(courseId)
+                .orElseThrow(() -> new RuntimeException("Course not found"));
+
+        CourseDetailsDto courseDetails = new CourseDetailsDto();
+
+        // Basic course information
+        courseDetails.setId(course.getId());
+        courseDetails.setCourseName(course.getCourseName());
+        courseDetails.setCourseDescription(course.getCourseDescription());
+        courseDetails.setWhatYouWillLearn(course.getWhatYouWillLearn());
+        courseDetails.setPrice(course.getPrice());
+        courseDetails.setThumbnail(course.getThumbnail());
+        courseDetails.setStatus(course.getStatus());
+        courseDetails.setTag(course.getTag());
+
+        // Category
+        if (course.getCategory() != null) {
+            courseDetails.setCategoryName(
+                    course.getCategory().getName()
+            );
+        }
+
+        // Instructor
+        if (course.getInstructor() != null) {
+
+            User instructor = course.getInstructor();
+
+            InstructorDto instructorDto = new InstructorDto();
+
+            instructorDto.setId(instructor.getId());
+            instructorDto.setFirstName(instructor.getFirstName());
+            instructorDto.setLastName(instructor.getLastName());
+            instructorDto.setImage(instructor.getImage());
+
+            if (instructor.getProfile() != null) {
+                instructorDto.setAbout(
+                        instructor.getProfile().getAbout()
+                );
+            }
+
+            courseDetails.setInstructor(instructorDto);
+        }
+
+        // Course content
+        List<SectionDto> sectionDtos = new ArrayList<>();
+
+        int totalDurationInSeconds = 0;
+
+        if (course.getSections() != null) {
+
+            for (Section section : course.getSections()) {
+
+                SectionDto sectionDto = new SectionDto();
+
+                sectionDto.setId(section.getId());
+                sectionDto.setSectionName(section.getSectionName());
+                sectionDto.setCourseId(course.getId());
+
+                List<SubSectionDto> subSectionDtos = new ArrayList<>();
+
+                if (section.getSubSections() != null) {
+
+                    for (SubSection subSection : section.getSubSections()) {
+
+                        SubSectionDto subSectionDto =
+                                new SubSectionDto();
+
+                        subSectionDto.setId(subSection.getId());
+                        subSectionDto.setTitle(subSection.getTitle());
+                        subSectionDto.setDescription(
+                                subSection.getDescription()
+                        );
+                        subSectionDto.setVideoUrl(
+                                subSection.getVideoUrl()
+                        );
+                        subSectionDto.setDuration(
+                                subSection.getDuration()
+                        );
+                        subSectionDto.setOrderIndex(
+                                subSection.getOrderIndex()
+                        );
+
+                        subSectionDtos.add(subSectionDto);
+
+                        totalDurationInSeconds +=
+                                subSection.getDuration();
+                    }
+                }
+
+                sectionDto.setSubSections(subSectionDtos);
+
+                sectionDtos.add(sectionDto);
+            }
+        }
+
+        courseDetails.setCourseContent(sectionDtos);
+
+        // Ratings and reviews
+        List<RatingAndReviewDto> reviewDtos = new ArrayList<>();
+
+        int totalRating = 0;
+
+        if (course.getRatingsAndReviews() != null) {
+
+            for (RatingAndReview review :
+                    course.getRatingsAndReviews()) {
+
+                RatingAndReviewDto reviewDto =
+                        new RatingAndReviewDto();
+
+                reviewDto.setId(review.getId());
+                reviewDto.setRating(review.getRating());
+                reviewDto.setReview(review.getReview());
+
+                if (review.getUser() != null) {
+
+                    ReviewerDto reviewerDto =
+                            new ReviewerDto();
+
+                    reviewerDto.setId(review.getUser().getId());
+                    reviewerDto.setFirstName(
+                            review.getUser().getFirstName()
+                    );
+                    reviewerDto.setLastName(
+                            review.getUser().getLastName()
+                    );
+                    reviewerDto.setImage(
+                            review.getUser().getImage()
+                    );
+
+                    reviewDto.setUser(reviewerDto);
+                }
+
+                reviewDtos.add(reviewDto);
+
+                totalRating += review.getRating();
+            }
+        }
+
+        courseDetails.setRatingAndReviews(reviewDtos);
+
+        int reviewCount = reviewDtos.size();
+
+        courseDetails.setReviewCount(reviewCount);
+
+        double averageRating = 0;
+
+        if (reviewCount > 0) {
+            averageRating =
+                    (double) totalRating / reviewCount;
+        }
+
+        courseDetails.setAverageRating(averageRating);
+
+        // Students
+        int studentsEnrolledCount = 0;
+
+        if (course.getStudentsEnrolled() != null) {
+            studentsEnrolledCount =
+                    course.getStudentsEnrolled().size();
+        }
+
+        courseDetails.setStudentsEnrolledCount(
+                studentsEnrolledCount
+        );
+
+        // Created date
+        courseDetails.setCreatedAt(course.getCreatedAt());
+
+        // Total duration
+        String totalDuration =
+                formatDuration(totalDurationInSeconds);
+
+        return new CourseDetailsResponse(
+                courseDetails,
+                totalDuration
+        );
+    }
+
+    private String formatDuration(int totalSeconds) {
+
+        int hours = totalSeconds / 3600;
+
+        int minutes =
+                (totalSeconds % 3600) / 60;
+
+        int seconds =
+                totalSeconds % 60;
+
+        if (hours > 0) {
+
+            return String.format(
+                    "%dh %dm",
+                    hours,
+                    minutes
+            );
+        }
+
+        if (minutes > 0) {
+
+            return String.format(
+                    "%dm %ds",
+                    minutes,
+                    seconds
+            );
+        }
+
+        return String.format(
+                "%ds",
+                seconds
+        );
     }
 }

@@ -89,6 +89,7 @@ public class SpringSecurityConfig {
                 // authz.requestMatchers(HttpMethod.GET, "/api/**").permitAll();
                 authz.requestMatchers("/api/auth/**").permitAll();
                 authz.requestMatchers("/api/course/showAllCategories").permitAll();
+                authz.requestMatchers("/api/course/catalog/**").permitAll();
                 authz.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
 
                 authz.anyRequest().authenticated();

@@ -14,6 +14,10 @@ import lombok.RequiredArgsConstructor;
 import com.learnify_backend.repository.CategoryRepository;
 import com.learnify_backend.repository.CourseRepository;
 import com.learnify_backend.service.CategoryService;
+import com.learnify_backend.dto.CourseResponseDto;
+import com.learnify_backend.entity.Course;
+import com.learnify_backend.dto.CatalogPageDataDto;
+import com.learnify_backend.dto.CatalogPageResponseDto;
 
 @RequiredArgsConstructor
 @Service
@@ -35,11 +39,96 @@ public class CategoryServiceImpl implements CategoryService{
     @Override
     public List<CategoryDto> getAllCategory(){
         List<Category> categories = categoryRepository.findAll();
-        List<CategoryDto> categoryDtos = new ArrayList<>();
-        for(Category cat : categories){
-            categoryDtos.add(modelMapper.map(cat, CategoryDto.class));
-
+        
+        List<CategoryDto> categoryDtosWithCourses = new ArrayList<>();
+        for(Category category : categories){
+            List<Course> courses = courseRepository.findByCategoryId(category.getId());
+            List<CourseResponseDto> courseResponseDtos = new ArrayList<>();
+            for(Course course : courses){
+                CourseResponseDto courseResponseDto = modelMapper.map(course, CourseResponseDto.class);
+                courseResponseDtos.add(courseResponseDto);
+            }
+            CategoryDto categoryDto = modelMapper.map(category, CategoryDto.class);
+            categoryDto.setCourses(courseResponseDtos);
+            categoryDtosWithCourses.add(categoryDto);
         }
-        return categoryDtos;
+
+        
+        
+        return categoryDtosWithCourses;
+    }
+
+    @Override
+    public CategoryDto getCategoryWithCourses(Long categoryId) {
+
+        Category category = categoryRepository.findById(categoryId)
+                .orElseThrow(() -> new RuntimeException("Category not found"));
+
+        List<Course> courses = courseRepository.findByCategoryId(categoryId);
+
+        List<CourseResponseDto> courseResponseDtos = new ArrayList<>();
+
+        for (Course course : courses) {
+            CourseResponseDto courseResponseDto =
+                    modelMapper.map(course, CourseResponseDto.class);
+
+            courseResponseDtos.add(courseResponseDto);
+        }
+
+        CategoryDto categoryDto = modelMapper.map(category, CategoryDto.class);
+        categoryDto.setCourses(courseResponseDtos);
+
+        return categoryDto;
+    }
+
+    @Override
+    public CategoryDto getDifferentCategory(Long categoryId) {
+
+        List<Category> categories = categoryRepository.findAll();
+
+        Category differentCategory = categories.stream()
+                .filter(category -> !category.getId().equals(categoryId))
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException("No different category found"));
+
+        List<Course> courses =
+                courseRepository.findByCategoryId(differentCategory.getId());
+
+        List<CourseResponseDto> courseResponseDtos = new ArrayList<>();
+
+        for (Course course : courses) {
+            CourseResponseDto courseResponseDto =
+                    modelMapper.map(course, CourseResponseDto.class);
+
+            courseResponseDtos.add(courseResponseDto);
+        }
+
+        CategoryDto categoryDto =
+                modelMapper.map(differentCategory, CategoryDto.class);
+
+        categoryDto.setCourses(courseResponseDtos);
+
+        return categoryDto;
+    }
+    @Override
+    public CatalogPageResponseDto getCatalogPageData(Long categoryId) {
+
+        CategoryDto selectedCategory =
+                getCategoryWithCourses(categoryId);
+
+        CategoryDto differentCategory =
+                getDifferentCategory(categoryId);
+
+        CatalogPageDataDto data =
+                new CatalogPageDataDto(
+                        selectedCategory,
+                        differentCategory,
+                        null
+                );
+
+        return new CatalogPageResponseDto(
+                true,
+                data
+        );
     }
 }

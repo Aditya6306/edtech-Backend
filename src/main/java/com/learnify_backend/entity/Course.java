@@ -2,7 +2,10 @@ package com.learnify_backend.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+
+import java.time.LocalDateTime;
 import java.util.List;
+import java.time.LocalDateTime;
 
 
 
@@ -49,5 +52,7 @@ public class Course {
     private List<String> tag;
 
     private String status;
+
+    private LocalDateTime createdAt;
 
 }

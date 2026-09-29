@@ -10,5 +10,6 @@ import java.util.List;
 public interface CourseRepository extends JpaRepository<Course, Long> {
     // @Query("SELECT c FROM Course c WHERE c.category.id = :categoryId")
     List<Course> findByCategory_Id(Long categoryId);
-    List<Course> findByInstructor_Id(Long instructorId);
+    List<Course> findByInstructorId(Long instructorId);
+    List<Course> findByCategoryId(Long categoryId);
 }

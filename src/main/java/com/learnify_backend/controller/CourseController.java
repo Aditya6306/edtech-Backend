@@ -20,6 +20,7 @@ import java.util.List;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import com.learnify_backend.dto.CourseDetailsResponse;
 
 
 
@@ -73,5 +74,18 @@ public class CourseController {
     public ResponseEntity<List<CourseResponseDto>> getCoursesByInstructorId() {
         List<CourseResponseDto> courses = courseService.getCoursesByInstructor();
         return new ResponseEntity<>(courses, HttpStatus.OK);
+    }
+
+    @GetMapping("/getCourseDetails/{courseId}")
+    public ResponseEntity<CourseDetailsResponse> getCourseDetails(
+            @PathVariable Long courseId) {
+
+        CourseDetailsResponse response =
+                courseService.getCourseDetails(courseId);
+
+        return new ResponseEntity<>(
+                response,
+                HttpStatus.OK
+        );
     }
 }
