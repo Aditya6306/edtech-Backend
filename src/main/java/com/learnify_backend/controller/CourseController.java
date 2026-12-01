@@ -58,9 +58,9 @@ public class CourseController {
         return new ResponseEntity<>(updatedCourse, HttpStatus.OK);
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<String> deleteCourse(@PathVariable Long id) {
-        String response = courseService.deleteCourse(id);
+    @DeleteMapping("/deleteCourse")
+    public ResponseEntity<String> deleteCourse(@RequestBody CourseRequestDto courseRequestDto) {
+        String response = courseService.deleteCourse(courseRequestDto.getId());
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 

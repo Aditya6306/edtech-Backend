@@ -1,0 +1,4 @@
+# Sensitive credentials
+.env
+.env.*
+!.env.example

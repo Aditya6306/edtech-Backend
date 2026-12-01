@@ -1,28 +1,39 @@
+
 package com.learnify_backend.service;
 
+import com.cloudinary.Cloudinary;
+import com.cloudinary.utils.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+
 import java.io.IOException;
 import java.util.Map;
-import com.cloudinary.utils.ObjectUtils;
-import org.springframework.stereotype.Service;
-import com.cloudinary.Cloudinary;
 
 @Service
 public class UploadToCloudinary {
+
     @Autowired
     private Cloudinary cloudinary;
 
     public String uploadFile(MultipartFile file) {
+
         try {
+            if (file == null || file.isEmpty()) {
+                throw new RuntimeException("File cannot be empty");
+            }
+
             Map uploadResult = cloudinary.uploader().upload(
                     file.getBytes(),
-                    ObjectUtils.emptyMap());
+                    ObjectUtils.asMap(
+                            "resource_type", "auto"
+                    )
+            );
 
-            return uploadResult.get("url").toString();
+            return uploadResult.get("secure_url").toString();
 
         } catch (IOException e) {
-            throw new RuntimeException("File upload failed");
+            throw new RuntimeException("File upload failed: " + e.getMessage());
         }
     }
 }

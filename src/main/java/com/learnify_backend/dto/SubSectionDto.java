@@ -1,5 +1,5 @@
 package com.learnify_backend.dto;
-
+import org.springframework.web.multipart.MultipartFile;
 import lombok.*;
 
 @Getter
@@ -11,7 +11,9 @@ public class SubSectionDto {
     private Long id;
     private String title;
     private String description;
-    private String videoUrl;
+    private MultipartFile video;
     private int duration;
     private int orderIndex;
+    private Long sectionId;
+    private String videoUrl; 
 }

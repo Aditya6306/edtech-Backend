@@ -125,22 +125,27 @@ public class CourseServiceImpl implements CourseService {
 
         System.out.println("Course ID:--------------------- -------------------------------------------------------------------------------------------------" + courseRequestDto.getId());
         Course course = courseRepository.findById(courseRequestDto.getId()).orElseThrow(() -> new RuntimeException("Course not found"));
-        // course.setCourseName(courseRequestDto.getCourseName());
-        // course.setCourseDescription(courseRequestDto.getCourseDescription());
-        // course.setWhatYouWillLearn(courseRequestDto.getWhatYouWillLearn());
-        // course.setPrice(courseRequestDto.getPrice());
-        course.setStatus(courseRequestDto.getStatus());
-
-        // User instructor = userRepository.findById(courseRequestDto.getInstructorId())
-        //         .orElseThrow(() -> new RuntimeException("Instructor not found"));
-        // course.setInstructor(instructor);
-
-        // Category category = categoryRepository.findById(courseRequestDto.getCategoryId())
-        //         .orElseThrow(() -> new RuntimeException("Category not found"));
-        // course.setCategory(category);
-        // Handle thumbnail upload and set thumbnail URL in course entity
-        // course.setThumbnail(courseRequestDto.getThumbnailImage()); // This is just a placeholder, you need to implement the
-                                                              // actual upload logic
+        
+        if(courseRequestDto.getThumbnailImage() != null && !courseRequestDto.getThumbnailImage().isEmpty()) {
+            MultipartFile file = courseRequestDto.getThumbnailImage();
+            String imageUrl = uploadToCloudinary.uploadFile(file);
+            course.setThumbnail(imageUrl);
+        }
+        if(courseRequestDto.getCourseName() != null) {
+            course.setCourseName(courseRequestDto.getCourseName());
+        }
+        if(courseRequestDto.getCourseDescription() != null) {
+            course.setCourseDescription(courseRequestDto.getCourseDescription());
+        }
+        if(courseRequestDto.getWhatYouWillLearn() != null) {
+            course.setWhatYouWillLearn(courseRequestDto.getWhatYouWillLearn());
+        }
+        if(courseRequestDto.getPrice() != null) {
+            course.setPrice(courseRequestDto.getPrice());
+        }
+        if(courseRequestDto.getStatus() != null) {
+            course.setStatus(courseRequestDto.getStatus());
+        }
 
         Course updatedCourse = courseRepository.save(course);
         return modelMapper.map(updatedCourse, CourseResponseDto.class);
