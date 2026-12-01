@@ -2,3 +2,30 @@
 .env
 .env.*
 !.env.example
+
+# Maven build output
+target/
+*.class
+*.log
+
+# IntelliJ IDEA
+.idea/
+*.iml
+.run/
+
+# VS Code
+.vscode/
+
+# Eclipse
+.classpath
+.project
+.settings/
+
+# Local Spring Boot configuration
+application-local.properties
+application-local.yml
+application-local.yaml
+
+# Operating system files
+.DS_Store
+Thumbs.db
