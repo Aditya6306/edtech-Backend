@@ -37,6 +37,10 @@ E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\entity\S
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\entity\SubSection.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\entity\User.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\enums\AccountType.java
+E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\exception\BadRequestException.java
+E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\exception\ErrorResponse.java
+E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\exception\GlobalExceptionHandler.java
+E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\exception\ResourceNotFoundException.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\LearnifyBackendApplication.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\repository\CategoryRepository.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\repository\CourseProgressRepository.java
@@ -66,3 +70,4 @@ E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\service\
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\service\UploadToCloudinary.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\service\UserService.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\utils\OtpUtil.java
+E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\validation\OnCreate.java

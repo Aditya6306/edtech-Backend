@@ -1,31 +1,8 @@
-package com.learnify_backend.service.impl;
 
-import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
+package com.learnify_backend.service.impl;
 
 import com.learnify_backend.dto.CourseRequestDto;
 import com.learnify_backend.dto.CourseResponseDto;
-import com.learnify_backend.entity.Course;
-import com.learnify_backend.entity.User;
-import com.learnify_backend.entity.Category;
-import com.learnify_backend.repository.CategoryRepository;
-import com.learnify_backend.repository.UserRepository;
-import com.learnify_backend.service.CourseService;
-import com.learnify_backend.service.UploadToCloudinary;
-import org.springframework.security.core.Authentication;
-import ch.qos.logback.core.model.Model;
-
-import com.learnify_backend.repository.CourseRepository;
-import lombok.*;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.core.context.SecurityContextHolder;
-
-import lombok.RequiredArgsConstructor;
-import org.modelmapper.ModelMapper;
-import java.util.List;
-import java.util.stream.Collectors;
-// import java.lang.String;
-import java.util.ArrayList;
 import com.learnify_backend.dto.CourseDetailsDto;
 import com.learnify_backend.dto.CourseDetailsResponse;
 import com.learnify_backend.dto.InstructorDto;
@@ -34,201 +11,369 @@ import com.learnify_backend.dto.ReviewerDto;
 import com.learnify_backend.dto.SectionDto;
 import com.learnify_backend.dto.SubSectionDto;
 
+import com.learnify_backend.entity.Course;
+import com.learnify_backend.entity.User;
+import com.learnify_backend.entity.Category;
 import com.learnify_backend.entity.RatingAndReview;
 import com.learnify_backend.entity.Section;
 import com.learnify_backend.entity.SubSection;
 
+import com.learnify_backend.exception.BadRequestException;
+import com.learnify_backend.exception.ResourceNotFoundException;
+
+import com.learnify_backend.repository.CategoryRepository;
+import com.learnify_backend.repository.UserRepository;
+import com.learnify_backend.repository.CourseRepository;
+
+import com.learnify_backend.service.CourseService;
+import com.learnify_backend.service.UploadToCloudinary;
+
+import lombok.RequiredArgsConstructor;
+
+import org.modelmapper.ModelMapper;
+
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
+
+import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
 @Service
 public class CourseServiceImpl implements CourseService {
 
     private final UserRepository userRepository;
+
     private final CategoryRepository categoryRepository;
+
     private final CourseRepository courseRepository;
+
     private final ModelMapper modelMapper;
+
     private final UploadToCloudinary uploadToCloudinary;
 
+    // =====================================================
+    // 1. CREATE COURSE
+    // =====================================================
+
     @Override
-    public CourseResponseDto createCourse(CourseRequestDto courseRequestDto) {
+    public CourseResponseDto createCourse(
+            CourseRequestDto courseRequestDto) {
+
+        // Get authenticated user
+        User instructor = getCurrentUser();
+
+        // Validate category
+        Category category = findCategoryById(
+                courseRequestDto.getCategoryId());
+
+        // Validate thumbnail
         MultipartFile file = courseRequestDto.getThumbnailImage();
 
+        if (file == null || file.isEmpty()) {
+
+            throw new BadRequestException(
+                    "Course thumbnail is required");
+        }
+
+        // Upload thumbnail after validation
         String imageUrl = uploadToCloudinary.uploadFile(file);
-        
-        // Convert CourseRequestDto to Course entity
+
+        // Create course entity
         Course course = new Course();
+
+        course.setCourseName(
+                courseRequestDto.getCourseName().trim());
+
+        course.setCourseDescription(
+                courseRequestDto.getCourseDescription().trim());
+
+        course.setWhatYouWillLearn(
+                courseRequestDto.getWhatYouWillLearn().trim());
+
+        course.setPrice(
+                courseRequestDto.getPrice());
+
         course.setThumbnail(imageUrl);
-        course.setCourseName(courseRequestDto.getCourseName());
-        course.setCourseDescription(courseRequestDto.getCourseDescription());
-        course.setWhatYouWillLearn(courseRequestDto.getWhatYouWillLearn());
-        course.setPrice(courseRequestDto.getPrice());
-        course.setStatus(courseRequestDto.getStatus());
 
-        Authentication authentication =
-    SecurityContextHolder.getContext().getAuthentication();
-
-        String username = authentication.getName();
-
-        User instructor = userRepository.findByEmail(username)
-                .orElseThrow(() -> new RuntimeException("Instructor not found"));
         course.setInstructor(instructor);
 
-        Category category = categoryRepository.findById(courseRequestDto.getCategoryId())
-                .orElseThrow(() -> new RuntimeException("Category not found"));
         course.setCategory(category);
-        // Handle thumbnail upload and set thumbnail URL in course entity
-        
-        // ArrayList<String> tags = new ArrayList<>();
-        // if (courseRequestDto.getTags() != null && !courseRequestDto.getTags().isEmpty()) {
-        //     String[] tagsArray = courseRequestDto.getTags().split(",");
-        //     for (String tag : tagsArray) {
-        //         tags.add(tag.trim());
-        //     }
-        // }
-        // course.setTag(tags);
-        // Save the course entity to the database (this is just a placeholder, you need
-        // to implement the actual save logic)
+
+        // Newly created courses must be drafts
+        course.setStatus("Draft");
+
+        course.setCreatedAt(LocalDateTime.now());
+
+        // Save course
         Course savedCourse = courseRepository.save(course);
 
-        // Convert saved Course entity to CourseResponseDto
-        CourseResponseDto responseDto = new CourseResponseDto();
-        responseDto.setId(savedCourse.getId());
-        responseDto.setCourseName(savedCourse.getCourseName());
-        responseDto.setCourseDescription(savedCourse.getCourseDescription());
-        responseDto.setPrice(savedCourse.getPrice());
-        responseDto.setCategoryName(savedCourse.getCategory().getName());
-        responseDto.setStatus(savedCourse.getStatus());
-        responseDto.setThumbnail(savedCourse.getThumbnail());
-        // responseDto.setCourseContent(savedCourse.getSections().stream()
-        //         .map(section -> modelMapper.map(section, com.learnify_backend.dto.SectionDto.class))
-        //         .collect(Collectors.toList()));
-        return responseDto;
+        return mapToCourseResponse(savedCourse);
     }
+
+    // =====================================================
+    // 2. GET ALL COURSES
+    // =====================================================
 
     @Override
     public List<CourseResponseDto> getAllCourses() {
+
         List<Course> courses = courseRepository.findAll();
+
         return courses.stream()
-                .map(course -> modelMapper.map(course, CourseResponseDto.class))
+                .map(this::mapToCourseResponse)
                 .collect(Collectors.toList());
     }
+
+    // =====================================================
+    // 3. GET COURSE BY ID
+    // =====================================================
 
     @Override
     public CourseResponseDto getCourseById(Long id) {
-        Course course = courseRepository.findById(id).orElseThrow(() -> new RuntimeException("Course not found"));
-        return modelMapper.map(course, CourseResponseDto.class);
+
+        Course course = findCourseById(id);
+
+        return mapToCourseResponse(course);
     }
+
+    // =====================================================
+    // 4. EDIT COURSE
+    // =====================================================
 
     @Override
-    public CourseResponseDto editCourse(CourseRequestDto courseRequestDto) {
+    public CourseResponseDto editCourse(
+            CourseRequestDto courseRequestDto) {
 
-        System.out.println("Course ID:--------------------- -------------------------------------------------------------------------------------------------" + courseRequestDto.getId());
-        Course course = courseRepository.findById(courseRequestDto.getId()).orElseThrow(() -> new RuntimeException("Course not found"));
-        
-        if(courseRequestDto.getThumbnailImage() != null && !courseRequestDto.getThumbnailImage().isEmpty()) {
-            MultipartFile file = courseRequestDto.getThumbnailImage();
+        // Validate course ID and fetch course
+        Course course = findCourseById(
+                courseRequestDto.getId());
+
+        // Only the course owner can edit it
+        validateCourseOwnership(course);
+
+        // Validate category if provided
+        Category updatedCategory = null;
+
+        if (courseRequestDto.getCategoryId() != null) {
+
+            updatedCategory = findCategoryById(
+                    courseRequestDto.getCategoryId());
+        }
+
+        // Validate status if provided
+        if (courseRequestDto.getStatus() != null) {
+
+            validateCourseStatus(
+                    courseRequestDto.getStatus());
+        }
+
+        // Validate thumbnail if provided
+        MultipartFile file = courseRequestDto.getThumbnailImage();
+
+        if (file != null && file.isEmpty()) {
+
+            throw new BadRequestException(
+                    "Thumbnail file cannot be empty");
+        }
+
+        // Update course name
+        if (courseRequestDto.getCourseName() != null) {
+
+            course.setCourseName(
+                    courseRequestDto.getCourseName().trim());
+        }
+
+        // Update course description
+        if (courseRequestDto.getCourseDescription() != null) {
+
+            course.setCourseDescription(
+                    courseRequestDto.getCourseDescription().trim());
+        }
+
+        // Update course benefits
+        if (courseRequestDto.getWhatYouWillLearn() != null) {
+
+            course.setWhatYouWillLearn(
+                    courseRequestDto.getWhatYouWillLearn().trim());
+        }
+
+        // Update course price
+        if (courseRequestDto.getPrice() != null) {
+
+            course.setPrice(
+                    courseRequestDto.getPrice());
+        }
+
+        // Update course category
+        if (updatedCategory != null) {
+
+            course.setCategory(updatedCategory);
+        }
+
+        // Update course status
+        if (courseRequestDto.getStatus() != null) {
+
+            course.setStatus(
+                    courseRequestDto.getStatus());
+        }
+
+        // Update thumbnail
+        if (file != null) {
+
             String imageUrl = uploadToCloudinary.uploadFile(file);
+
             course.setThumbnail(imageUrl);
         }
-        if(courseRequestDto.getCourseName() != null) {
-            course.setCourseName(courseRequestDto.getCourseName());
-        }
-        if(courseRequestDto.getCourseDescription() != null) {
-            course.setCourseDescription(courseRequestDto.getCourseDescription());
-        }
-        if(courseRequestDto.getWhatYouWillLearn() != null) {
-            course.setWhatYouWillLearn(courseRequestDto.getWhatYouWillLearn());
-        }
-        if(courseRequestDto.getPrice() != null) {
-            course.setPrice(courseRequestDto.getPrice());
-        }
-        if(courseRequestDto.getStatus() != null) {
-            course.setStatus(courseRequestDto.getStatus());
-        }
 
+        // Save updated course
         Course updatedCourse = courseRepository.save(course);
-        return modelMapper.map(updatedCourse, CourseResponseDto.class);
+
+        return mapToCourseResponse(updatedCourse);
     }
+
+    // =====================================================
+    // 5. DELETE COURSE
+    // =====================================================
 
     @Override
     public String deleteCourse(Long id) {
-        Course course = courseRepository.findById(id).orElseThrow(() -> new RuntimeException("Course not found"));
+
+        Course course = findCourseById(id);
+
+        // Verify ownership before deleting
+        validateCourseOwnership(course);
+
         courseRepository.delete(course);
-        return "Course with ID " + id + " has been deleted successfully.";
+
+        return "Course with ID " + id
+                + " has been deleted successfully.";
     }
 
+    // =====================================================
+    // 6. GET COURSES BY CATEGORY
+    // =====================================================
+
     @Override
-    public List<CourseResponseDto> getCoursesByCategory(Long categoryId) {
+    public List<CourseResponseDto> getCoursesByCategory(
+            Long categoryId) {
+
+        // Verify category exists
+        findCategoryById(categoryId);
+
         List<Course> courses = courseRepository.findByCategory_Id(categoryId);
+
         return courses.stream()
-                .map(course -> modelMapper.map(course, CourseResponseDto.class))
+                .map(this::mapToCourseResponse)
                 .collect(Collectors.toList());
     }
+
+    // =====================================================
+    // 7. GET INSTRUCTOR COURSES
+    // =====================================================
 
     @Override
     public List<CourseResponseDto> getCoursesByInstructor() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        String username = authentication.getName();
-        
-        long id = userRepository.findByEmail(username)
-                .orElseThrow(() -> new RuntimeException("Instructor not found"))
-                .getId();
-        List<Course> courses = courseRepository.findByInstructorId(id);
+
+        User instructor = getCurrentUser();
+
+        List<Course> courses = courseRepository.findByInstructorId(
+                instructor.getId());
+
         return courses.stream()
-                .map(course -> modelMapper.map(course, CourseResponseDto.class))
+                .map(this::mapToCourseResponse)
                 .collect(Collectors.toList());
     }
 
-    
+    // =====================================================
+    // 8. GET COMPLETE COURSE DETAILS
+    // =====================================================
 
     @Override
-    public CourseDetailsResponse getCourseDetails(Long courseId) {
+    public CourseDetailsResponse getCourseDetails(
+            Long courseId) {
 
-        Course course = courseRepository.findById(courseId)
-                .orElseThrow(() -> new RuntimeException("Course not found"));
+        Course course = findCourseById(courseId);
 
         CourseDetailsDto courseDetails = new CourseDetailsDto();
 
+        // -------------------------------------------------
         // Basic course information
+        // -------------------------------------------------
+
         courseDetails.setId(course.getId());
-        courseDetails.setCourseName(course.getCourseName());
-        courseDetails.setCourseDescription(course.getCourseDescription());
-        courseDetails.setWhatYouWillLearn(course.getWhatYouWillLearn());
+
+        courseDetails.setCourseName(
+                course.getCourseName());
+
+        courseDetails.setCourseDescription(
+                course.getCourseDescription());
+
+        courseDetails.setWhatYouWillLearn(
+                course.getWhatYouWillLearn());
+
         courseDetails.setPrice(course.getPrice());
+
         courseDetails.setThumbnail(course.getThumbnail());
+
         courseDetails.setStatus(course.getStatus());
+
         courseDetails.setTag(course.getTag());
 
-        // Category
+        // -------------------------------------------------
+        // Category information
+        // -------------------------------------------------
+
         if (course.getCategory() != null) {
+
             courseDetails.setCategoryName(
-                    course.getCategory().getName()
-            );
+                    course.getCategory().getName());
         }
 
-        // Instructor
+        // -------------------------------------------------
+        // Instructor information
+        // -------------------------------------------------
+
         if (course.getInstructor() != null) {
 
             User instructor = course.getInstructor();
 
             InstructorDto instructorDto = new InstructorDto();
 
-            instructorDto.setId(instructor.getId());
-            instructorDto.setFirstName(instructor.getFirstName());
-            instructorDto.setLastName(instructor.getLastName());
-            instructorDto.setImage(instructor.getImage());
+            instructorDto.setId(
+                    instructor.getId());
+
+            instructorDto.setFirstName(
+                    instructor.getFirstName());
+
+            instructorDto.setLastName(
+                    instructor.getLastName());
+
+            instructorDto.setImage(
+                    instructor.getImage());
 
             if (instructor.getProfile() != null) {
+
                 instructorDto.setAbout(
-                        instructor.getProfile().getAbout()
-                );
+                        instructor.getProfile().getAbout());
             }
 
             courseDetails.setInstructor(instructorDto);
         }
 
-        // Course content
+        // -------------------------------------------------
+        // Course sections and subsections
+        // -------------------------------------------------
+
         List<SectionDto> sectionDtos = new ArrayList<>();
 
         int totalDurationInSeconds = 0;
@@ -240,7 +385,10 @@ public class CourseServiceImpl implements CourseService {
                 SectionDto sectionDto = new SectionDto();
 
                 sectionDto.setId(section.getId());
-                sectionDto.setSectionName(section.getSectionName());
+
+                sectionDto.setSectionName(
+                        section.getSectionName());
+
                 sectionDto.setCourseId(course.getId());
 
                 List<SubSectionDto> subSectionDtos = new ArrayList<>();
@@ -249,28 +397,29 @@ public class CourseServiceImpl implements CourseService {
 
                     for (SubSection subSection : section.getSubSections()) {
 
-                        SubSectionDto subSectionDto =
-                                new SubSectionDto();
+                        SubSectionDto subSectionDto = new SubSectionDto();
 
-                        subSectionDto.setId(subSection.getId());
-                        subSectionDto.setTitle(subSection.getTitle());
+                        subSectionDto.setId(
+                                subSection.getId());
+
+                        subSectionDto.setTitle(
+                                subSection.getTitle());
+
                         subSectionDto.setDescription(
-                                subSection.getDescription()
-                        );
+                                subSection.getDescription());
+
                         subSectionDto.setVideoUrl(
-                                subSection.getVideoUrl()
-                        );
+                                subSection.getVideoUrl());
+
                         subSectionDto.setDuration(
-                                subSection.getDuration()
-                        );
+                                subSection.getDuration());
+
                         subSectionDto.setOrderIndex(
-                                subSection.getOrderIndex()
-                        );
+                                subSection.getOrderIndex());
 
                         subSectionDtos.add(subSectionDto);
 
-                        totalDurationInSeconds +=
-                                subSection.getDuration();
+                        totalDurationInSeconds += subSection.getDuration();
                     }
                 }
 
@@ -282,38 +431,41 @@ public class CourseServiceImpl implements CourseService {
 
         courseDetails.setCourseContent(sectionDtos);
 
+        // -------------------------------------------------
         // Ratings and reviews
+        // -------------------------------------------------
+
         List<RatingAndReviewDto> reviewDtos = new ArrayList<>();
 
         int totalRating = 0;
 
         if (course.getRatingsAndReviews() != null) {
 
-            for (RatingAndReview review :
-                    course.getRatingsAndReviews()) {
+            for (RatingAndReview review : course.getRatingsAndReviews()) {
 
-                RatingAndReviewDto reviewDto =
-                        new RatingAndReviewDto();
+                RatingAndReviewDto reviewDto = new RatingAndReviewDto();
 
                 reviewDto.setId(review.getId());
+
                 reviewDto.setRating(review.getRating());
+
                 reviewDto.setReview(review.getReview());
 
                 if (review.getUser() != null) {
 
-                    ReviewerDto reviewerDto =
-                            new ReviewerDto();
+                    ReviewerDto reviewerDto = new ReviewerDto();
 
-                    reviewerDto.setId(review.getUser().getId());
+                    reviewerDto.setId(
+                            review.getUser().getId());
+
                     reviewerDto.setFirstName(
-                            review.getUser().getFirstName()
-                    );
+                            review.getUser().getFirstName());
+
                     reviewerDto.setLastName(
-                            review.getUser().getLastName()
-                    );
+                            review.getUser().getLastName());
+
                     reviewerDto.setImage(
-                            review.getUser().getImage()
-                    );
+                            review.getUser().getImage());
 
                     reviewDto.setUser(reviewerDto);
                 }
@@ -326,6 +478,10 @@ public class CourseServiceImpl implements CourseService {
 
         courseDetails.setRatingAndReviews(reviewDtos);
 
+        // -------------------------------------------------
+        // Calculate average rating
+        // -------------------------------------------------
+
         int reviewCount = reviewDtos.size();
 
         courseDetails.setReviewCount(reviewCount);
@@ -333,54 +489,174 @@ public class CourseServiceImpl implements CourseService {
         double averageRating = 0;
 
         if (reviewCount > 0) {
-            averageRating =
-                    (double) totalRating / reviewCount;
+
+            averageRating = (double) totalRating / reviewCount;
         }
 
         courseDetails.setAverageRating(averageRating);
 
-        // Students
+        // -------------------------------------------------
+        // Enrolled students count
+        // -------------------------------------------------
+
         int studentsEnrolledCount = 0;
 
         if (course.getStudentsEnrolled() != null) {
-            studentsEnrolledCount =
-                    course.getStudentsEnrolled().size();
+
+            studentsEnrolledCount = course.getStudentsEnrolled().size();
         }
 
         courseDetails.setStudentsEnrolledCount(
-                studentsEnrolledCount
-        );
+                studentsEnrolledCount);
 
+        // -------------------------------------------------
         // Created date
-        courseDetails.setCreatedAt(course.getCreatedAt());
+        // -------------------------------------------------
 
-        // Total duration
-        String totalDuration =
-                formatDuration(totalDurationInSeconds);
+        courseDetails.setCreatedAt(
+                course.getCreatedAt());
+
+        // -------------------------------------------------
+        // Calculate total course duration
+        // -------------------------------------------------
+
+        String totalDuration = formatDuration(totalDurationInSeconds);
 
         return new CourseDetailsResponse(
                 courseDetails,
-                totalDuration
-        );
+                totalDuration);
     }
+
+    // =====================================================
+    // HELPER METHODS
+    // =====================================================
+
+    // Get authenticated user
+
+    private User getCurrentUser() {
+
+        Authentication authentication = SecurityContextHolder.getContext()
+                .getAuthentication();
+
+        if (authentication == null ||
+                !authentication.isAuthenticated() ||
+                authentication instanceof AnonymousAuthenticationToken) {
+
+            throw new AuthenticationCredentialsNotFoundException(
+                    "Please login to continue");
+        }
+
+        String email = authentication.getName();
+
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Authenticated user not found"));
+    }
+
+    // Find course and validate course ID
+
+    private Course findCourseById(Long id) {
+
+        if (id == null || id <= 0) {
+
+            throw new BadRequestException(
+                    "A valid course ID is required");
+        }
+
+        return courseRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Course not found with ID: " + id));
+    }
+
+    // Find category and validate category ID
+
+    private Category findCategoryById(Long id) {
+
+        if (id == null || id <= 0) {
+
+            throw new BadRequestException(
+                    "A valid category ID is required");
+        }
+
+        return categoryRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Category not found with ID: " + id));
+    }
+
+    // Verify whether current user owns the course
+
+    private void validateCourseOwnership(Course course) {
+
+        User currentUser = getCurrentUser();
+
+        if (course.getInstructor() == null ||
+                !Objects.equals(
+                        course.getInstructor().getId(),
+                        currentUser.getId())) {
+
+            throw new AccessDeniedException(
+                    "You do not have permission to modify this course");
+        }
+    }
+
+    // Validate course publication status
+
+    private void validateCourseStatus(String status) {
+
+        if (!"Draft".equals(status) &&
+                !"Published".equals(status)) {
+
+            throw new BadRequestException(
+                    "Course status must be Draft or Published");
+        }
+    }
+
+    // Convert Course entity into CourseResponseDto
+
+    private CourseResponseDto mapToCourseResponse(
+            Course course) {
+
+        CourseResponseDto responseDto = modelMapper.map(
+                course,
+                CourseResponseDto.class);
+
+        responseDto.setWhatYouWillLearn(
+                course.getWhatYouWillLearn());
+
+        if (course.getCategory() != null) {
+
+            responseDto.setCategoryId(
+                    course.getCategory().getId());
+
+            responseDto.setCategoryName(
+                    course.getCategory().getName());
+        }
+
+        if (responseDto.getCourseContent() == null) {
+
+            responseDto.setCourseContent(
+                    new ArrayList<>());
+        }
+
+        return responseDto;
+    }
+
+    // Convert duration in seconds into readable format
 
     private String formatDuration(int totalSeconds) {
 
         int hours = totalSeconds / 3600;
 
-        int minutes =
-                (totalSeconds % 3600) / 60;
+        int minutes = (totalSeconds % 3600) / 60;
 
-        int seconds =
-                totalSeconds % 60;
+        int seconds = totalSeconds % 60;
 
         if (hours > 0) {
 
             return String.format(
                     "%dh %dm",
                     hours,
-                    minutes
-            );
+                    minutes);
         }
 
         if (minutes > 0) {
@@ -388,13 +664,11 @@ public class CourseServiceImpl implements CourseService {
             return String.format(
                     "%dm %ds",
                     minutes,
-                    seconds
-            );
+                    seconds);
         }
 
         return String.format(
                 "%ds",
-                seconds
-        );
+                seconds);
     }
 }
