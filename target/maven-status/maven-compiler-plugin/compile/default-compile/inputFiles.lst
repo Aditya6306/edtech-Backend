@@ -11,6 +11,7 @@ E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\controll
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\dto\CatalogPageDataDto.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\dto\CatalogPageResponseDto.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\dto\CategoryDto.java
+E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\dto\ChangePasswordDto.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\dto\CourseDetailsDto.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\dto\CourseDetailsResponse.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\dto\CourseRequestDto.java

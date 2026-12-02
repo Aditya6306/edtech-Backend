@@ -1,0 +1,2 @@
+com\learnify_backend\dto\ProfileDetailsDto.class
+com\learnify_backend\exception\BadRequestException.class

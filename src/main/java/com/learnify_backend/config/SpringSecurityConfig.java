@@ -34,205 +34,212 @@ import com.learnify_backend.security.JwtAuthenticationFilter;
 @AllArgsConstructor
 public class SpringSecurityConfig {
 
-    private UserDetailsService userDetailsService;
+        private UserDetailsService userDetailsService;
 
-    private Jwt jwtAuthenticationEntryPoint;
+        private Jwt jwtAuthenticationEntryPoint;
 
-    private JwtAuthenticationFilter jwtAuthenticationFilter;
+        private JwtAuthenticationFilter jwtAuthenticationFilter;
 
-    @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
+        @Bean
+        public CorsConfigurationSource corsConfigurationSource() {
 
-        CorsConfiguration configuration = new CorsConfiguration();
+                CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(
-                List.of("http://localhost:3000"));
+                configuration.setAllowedOrigins(
+                                List.of("http://localhost:3000"));
 
-        configuration.setAllowedMethods(
-                List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
+                configuration.setAllowedMethods(
+                                List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
 
-        configuration.setAllowedHeaders(
-                List.of("*"));
+                configuration.setAllowedHeaders(
+                                List.of("*"));
 
-        configuration.setAllowCredentials(true);
+                configuration.setAllowCredentials(true);
 
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+                UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 
-        source.registerCorsConfiguration("/**", configuration);
+                source.registerCorsConfiguration("/**", configuration);
 
-        return source;
-    }
+                return source;
+        }
 
-    @Bean
-    public static PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
-    }
+        @Bean
+        public static PasswordEncoder passwordEncoder() {
+                return new BCryptPasswordEncoder();
+        }
 
-    @Bean
-    SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        @Bean
+        SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
 
-        http
-                .cors(Customizer.withDefaults())
-                .csrf((csrf) -> csrf.disable())
+                http
+                                .cors(Customizer.withDefaults())
+                                .csrf((csrf) -> csrf.disable())
 
-                .authorizeHttpRequests(authz -> authz
+                                .authorizeHttpRequests(authz -> authz
 
-                        // Allow internal error dispatch
+                                                // Allow internal error dispatch
 
-                        .dispatcherTypeMatchers(
-                                DispatcherType.ERROR)
-                        .permitAll()
+                                                .dispatcherTypeMatchers(
+                                                                DispatcherType.ERROR)
+                                                .permitAll()
 
-                        // Allow CORS preflight requests
+                                                // Allow CORS preflight requests
 
-                        .requestMatchers(
-                                HttpMethod.OPTIONS,
-                                "/**")
-                        .permitAll()
+                                                .requestMatchers(
+                                                                HttpMethod.OPTIONS,
+                                                                "/**")
+                                                .permitAll()
 
-                        // ==========================================
-                        // PUBLIC AUTHENTICATION ENDPOINTS
-                        // ==========================================
+                                                // ==========================================
+                                                // PUBLIC AUTHENTICATION ENDPOINTS
+                                                // ==========================================
 
-                        .requestMatchers(
-                                HttpMethod.POST,
-                                "/api/auth/register",
-                                "/api/auth/login",
-                                "/api/auth/send-otp")
-                        .permitAll()
+                                                .requestMatchers(
+                                                                HttpMethod.POST,
+                                                                "/api/auth/register",
+                                                                "/api/auth/login",
+                                                                "/api/auth/send-otp")
+                                                .permitAll()
 
-                        // ==========================================
-                        // PUBLIC CATALOG ENDPOINTS
-                        // ==========================================
+                                                // ==========================================
+                                                // PUBLIC CATALOG ENDPOINTS
+                                                // ==========================================
 
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                "/api/course/showAllCategories",
-                                "/api/course/catalog/**")
-                        .permitAll()
+                                                .requestMatchers(
+                                                                HttpMethod.GET,
+                                                                "/api/course/showAllCategories",
+                                                                "/api/course/catalog/**")
+                                                .permitAll()
 
-                        // ==========================================
-                        // ADMIN ENDPOINTS
-                        // ==========================================
+                                                // ==========================================
+                                                // ADMIN ENDPOINTS
+                                                // ==========================================
 
-                        .requestMatchers(
-                                HttpMethod.POST,
-                                "/api/course")
-                        .hasAuthority("ADMIN")
+                                                .requestMatchers(
+                                                                HttpMethod.POST,
+                                                                "/api/course")
+                                                .hasAuthority("ADMIN")
 
-                        // ==========================================
-                        // INSTRUCTOR - COURSE MANAGEMENT
-                        // ==========================================
+                                                // ==========================================
+                                                // INSTRUCTOR - COURSE MANAGEMENT
+                                                // ==========================================
 
-                        .requestMatchers(
-                                HttpMethod.POST,
-                                "/api/course/createCourse")
-                        .hasAuthority("INSTRUCTOR")
+                                                .requestMatchers(
+                                                                HttpMethod.POST,
+                                                                "/api/course/createCourse")
+                                                .hasAuthority("INSTRUCTOR")
 
-                        .requestMatchers(
-                                HttpMethod.PUT,
-                                "/api/course/editCourse")
-                        .hasAuthority("INSTRUCTOR")
+                                                .requestMatchers(
+                                                                HttpMethod.PUT,
+                                                                "/api/course/editCourse")
+                                                .hasAuthority("INSTRUCTOR")
 
-                        .requestMatchers(
-                                HttpMethod.DELETE,
-                                "/api/course/deleteCourse")
-                        .hasAuthority("INSTRUCTOR")
+                                                .requestMatchers(
+                                                                HttpMethod.DELETE,
+                                                                "/api/course/deleteCourse")
+                                                .hasAuthority("INSTRUCTOR")
 
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                "/api/course/getInstructorCourses")
-                        .hasAuthority("INSTRUCTOR")
+                                                .requestMatchers(
+                                                                HttpMethod.GET,
+                                                                "/api/course/getInstructorCourses")
+                                                .hasAuthority("INSTRUCTOR")
 
-                        // ==========================================
-                        // INSTRUCTOR - SECTION MANAGEMENT
-                        // ==========================================
+                                                // ==========================================
+                                                // INSTRUCTOR - SECTION MANAGEMENT
+                                                // ==========================================
 
-                        .requestMatchers(
-                                HttpMethod.POST,
-                                "/api/course/section/**")
-                        .hasAuthority("INSTRUCTOR")
+                                                .requestMatchers(
+                                                                HttpMethod.POST,
+                                                                "/api/course/section/**")
+                                                .hasAuthority("INSTRUCTOR")
 
-                        .requestMatchers(
-                                HttpMethod.PUT,
-                                "/api/course/section/**")
-                        .hasAuthority("INSTRUCTOR")
+                                                .requestMatchers(
+                                                                HttpMethod.PUT,
+                                                                "/api/course/section/**")
+                                                .hasAuthority("INSTRUCTOR")
 
-                        .requestMatchers(
-                                HttpMethod.DELETE,
-                                "/api/course/section/**")
-                        .hasAuthority("INSTRUCTOR")
+                                                .requestMatchers(
+                                                                HttpMethod.DELETE,
+                                                                "/api/course/section/**")
+                                                .hasAuthority("INSTRUCTOR")
 
-                        // ==========================================
-                        // INSTRUCTOR - LECTURE MANAGEMENT
-                        // ==========================================
+                                                // ==========================================
+                                                // INSTRUCTOR - LECTURE MANAGEMENT
+                                                // ==========================================
 
-                        .requestMatchers(
-                                HttpMethod.POST,
-                                "/api/course/subsection/**")
-                        .hasAuthority("INSTRUCTOR")
+                                                .requestMatchers(
+                                                                HttpMethod.POST,
+                                                                "/api/course/subsection/**")
+                                                .hasAuthority("INSTRUCTOR")
 
-                        .requestMatchers(
-                                HttpMethod.PUT,
-                                "/api/course/subsection/**")
-                        .hasAuthority("INSTRUCTOR")
+                                                .requestMatchers(
+                                                                HttpMethod.PUT,
+                                                                "/api/course/subsection/**")
+                                                .hasAuthority("INSTRUCTOR")
 
-                        .requestMatchers(
-                                HttpMethod.DELETE,
-                                "/api/course/subsection/**")
+                                                .requestMatchers(
+                                                                HttpMethod.DELETE,
+                                                                "/api/course/subsection/**")
 
-                        .hasAuthority("INSTRUCTOR")
+                                                .hasAuthority("INSTRUCTOR")
 
-                        // ==========================================
-                        // REMAINING ENDPOINTS
-                        // ==========================================
-                        // Profile management
+                                                // ==========================================
+                                                // REMAINING ENDPOINTS
+                                                // ==========================================
+                                                // Profile management
 
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                "/api/profile/getUserDetails")
-                        .hasAnyAuthority(
-                                "STUDENT",
-                                "INSTRUCTOR",
-                                "ADMIN")
+                                                .requestMatchers(
+                                                                HttpMethod.GET,
+                                                                "/api/profile/getUserDetails")
+                                                .hasAnyAuthority(
+                                                                "STUDENT",
+                                                                "INSTRUCTOR",
+                                                                "ADMIN")
 
-                        .requestMatchers(
-                                HttpMethod.PUT,
-                                "/api/profile/updateProfile",
-                                "/api/profile/updateDisplayPicture")
-                        .hasAnyAuthority(
-                                "STUDENT",
-                                "INSTRUCTOR",
-                                "ADMIN")
-                        .anyRequest().authenticated())
-                .httpBasic(Customizer.withDefaults());
+                                                .requestMatchers(
+                                                                HttpMethod.PUT,
+                                                                "/api/profile/updateProfile",
+                                                                "/api/profile/updateDisplayPicture")
+                                                .hasAnyAuthority(
+                                                                "STUDENT",
+                                                                "INSTRUCTOR",
+                                                                "ADMIN")
+                                                .requestMatchers(
+                                                                HttpMethod.PUT,
+                                                                "/api/auth/changePassword")
+                                                .hasAnyAuthority(
+                                                                "STUDENT",
+                                                                "INSTRUCTOR",
+                                                                "ADMIN")
+                                                .anyRequest().authenticated())
+                                .httpBasic(Customizer.withDefaults());
 
-        http.exceptionHandling((exception) -> exception.authenticationEntryPoint(jwtAuthenticationEntryPoint));
+                http.exceptionHandling((exception) -> exception.authenticationEntryPoint(jwtAuthenticationEntryPoint));
 
-        http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
-        return http.build();
-    }
+                return http.build();
+        }
 
-    @Bean
-    public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
-        return configuration.getAuthenticationManager();
-    }
+        @Bean
+        public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
+                return configuration.getAuthenticationManager();
+        }
 
-    // @Bean
-    // public UserDetailsService userDetailsService() {
-    // UserDetails user = User.builder()
-    // .username("user")
-    // .password(passwordEncoder().encode("1234"))
-    // .roles("USER")
-    // .build();
+        // @Bean
+        // public UserDetailsService userDetailsService() {
+        // UserDetails user = User.builder()
+        // .username("user")
+        // .password(passwordEncoder().encode("1234"))
+        // .roles("USER")
+        // .build();
 
-    // UserDetails admin = User.builder()
-    // .username("admin")
-    // .password(passwordEncoder().encode("admin"))
-    // .roles("ADMIN")
-    // .build();
+        // UserDetails admin = User.builder()
+        // .username("admin")
+        // .password(passwordEncoder().encode("admin"))
+        // .roles("ADMIN")
+        // .build();
 
-    // return new InMemoryUserDetailsManager(user, admin);
-    // }
+        // return new InMemoryUserDetailsManager(user, admin);
+        // }
 }

@@ -10,7 +10,7 @@ import com.learnify_backend.dto.JwtAuthResponse;
 import com.learnify_backend.dto.LoginDto;
 import com.learnify_backend.dto.OtpDto;
 import com.learnify_backend.dto.RegisterDto;
-
+import com.learnify_backend.dto.ChangePasswordDto;
 import com.learnify_backend.service.AuthService;
 
 import jakarta.validation.Valid;
@@ -22,44 +22,47 @@ import lombok.RequiredArgsConstructor;
 @RequestMapping("/api/auth")
 public class AuthController {
 
-    private final AuthService authService;
+        private final AuthService authService;
 
+        // Register user
 
-    // Register user
+        @PostMapping("/register")
+        public ResponseEntity<String> register(
+                        @Valid @RequestBody RegisterDto dto) {
 
-    @PostMapping("/register")
-    public ResponseEntity<String> register(
-            @Valid @RequestBody RegisterDto dto) {
+                return new ResponseEntity<>(
+                                authService.register(dto),
+                                HttpStatus.CREATED);
+        }
 
-        return new ResponseEntity<>(
-                authService.register(dto),
-                HttpStatus.CREATED
-        );
-    }
+        // Login user
 
+        @PostMapping("/login")
+        public ResponseEntity<JwtAuthResponse> login(
+                        @Valid @RequestBody LoginDto dto) {
 
-    // Login user
+                return ResponseEntity.ok(
+                                authService.login(dto));
+        }
 
-    @PostMapping("/login")
-    public ResponseEntity<JwtAuthResponse> login(
-            @Valid @RequestBody LoginDto dto) {
+        // Send OTP
 
-        return ResponseEntity.ok(
-                authService.login(dto)
-        );
-    }
+        @PostMapping("/send-otp")
+        public ResponseEntity<String> sendOtp(
+                        @Valid @RequestBody OtpDto dto) {
 
+                authService.sendOtp(dto.getEmail());
 
-    // Send OTP
+                return ResponseEntity.ok(
+                                "OTP sent successfully");
+        }
 
-    @PostMapping("/send-otp")
-    public ResponseEntity<String> sendOtp(
-            @Valid @RequestBody OtpDto dto) {
+        @PutMapping("/changePassword")
+        public ResponseEntity<String> changePassword(
 
-        authService.sendOtp(dto.getEmail());
+                        @Valid @RequestBody ChangePasswordDto dto) {
 
-        return ResponseEntity.ok(
-                "OTP sent successfully"
-        );
-    }
+                return ResponseEntity.ok(
+                                authService.changePassword(dto));
+        }
 }
