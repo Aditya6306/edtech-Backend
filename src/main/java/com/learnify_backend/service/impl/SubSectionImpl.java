@@ -1,6 +1,6 @@
-
 package com.learnify_backend.service.impl;
 
+import java.util.Map;
 import java.util.Objects;
 
 import org.springframework.stereotype.Service;
@@ -63,18 +63,16 @@ public class SubSectionImpl implements SubSectionService {
 
         // Verify course ownership
 
-        validateCourseOwnership(section.getCourse());
+        validateCourseOwnership(
+                section.getCourse()
+        );
 
         // Validate video
 
-        MultipartFile video = subSectionDto.getVideo();
+        MultipartFile video =
+                subSectionDto.getVideo();
 
         validateVideo(video);
-
-        // Upload video to Cloudinary
-
-        String videoUrl =
-                uploadToCloudinary.uploadFile(video);
 
         // Create subsection
 
@@ -90,10 +88,23 @@ public class SubSectionImpl implements SubSectionService {
                 subSectionDto.getDescription().trim()
         );
 
-        subSection.setVideoUrl(videoUrl);
-
         subSection.setDuration(
                 subSectionDto.getDuration()
+        );
+
+        // Set free preview status
+
+        subSection.setFreePreview(
+                Boolean.TRUE.equals(
+                        subSectionDto.getFreePreview()
+                )
+        );
+
+        // Upload authenticated video
+
+        uploadAndSetVideo(
+                subSection,
+                video
         );
 
         // Calculate next lecture order
@@ -159,18 +170,28 @@ public class SubSectionImpl implements SubSectionService {
             );
         }
 
-        // Update video only if a new video is provided
+        // Update free preview status if provided
 
-        MultipartFile video = subSectionDto.getVideo();
+        if (subSectionDto.getFreePreview() != null) {
+
+            subSection.setFreePreview(
+                    subSectionDto.getFreePreview()
+            );
+        }
+
+        // Update video only if provided
+
+        MultipartFile video =
+                subSectionDto.getVideo();
 
         if (video != null) {
 
             validateVideo(video);
 
-            String newVideoUrl =
-                    uploadToCloudinary.uploadFile(video);
-
-            subSection.setVideoUrl(newVideoUrl);
+            uploadAndSetVideo(
+                    subSection,
+                    video
+            );
 
             subSection.setDuration(
                     subSectionDto.getDuration()
@@ -197,6 +218,8 @@ public class SubSectionImpl implements SubSectionService {
         SubSection subSection =
                 findSubSectionById(subSectionId);
 
+        // Verify course ownership
+
         validateCourseOwnership(
                 subSection.getSection().getCourse()
         );
@@ -212,7 +235,94 @@ public class SubSectionImpl implements SubSectionService {
     // =====================================================
 
 
+    // -----------------------------------------------------
+    // Upload authenticated video and store asset details
+    // -----------------------------------------------------
+
+    private void uploadAndSetVideo(
+            SubSection subSection,
+            MultipartFile video) {
+
+        Map<?, ?> uploadResult =
+                uploadToCloudinary.uploadProtectedVideo(
+                        video
+                );
+
+        Object publicId =
+                uploadResult.get("public_id");
+
+        Object format =
+                uploadResult.get("format");
+
+        Object secureUrl =
+                uploadResult.get("secure_url");
+
+        // Verify Cloudinary response
+
+        if (publicId == null ||
+                format == null ||
+                secureUrl == null) {
+
+            throw new IllegalStateException(
+                    "Cloudinary did not return complete video details"
+            );
+        }
+
+        // Store permanent asset identifiers
+
+        subSection.setVideoPublicId(
+                publicId.toString()
+        );
+
+        subSection.setVideoFormat(
+                format.toString()
+        );
+
+        // Store authenticated asset URL for compatibility
+
+        subSection.setVideoUrl(
+                secureUrl.toString()
+        );
+    }
+
+
+    // -----------------------------------------------------
+    // Generate temporary video access URL
+    // -----------------------------------------------------
+
+    private String generateLectureVideoUrl(
+            SubSection subSection) {
+
+        String publicId =
+                subSection.getVideoPublicId();
+
+        String format =
+                subSection.getVideoFormat();
+
+        // Newly uploaded authenticated videos
+
+        if (publicId != null &&
+                !publicId.isBlank() &&
+                format != null &&
+                !format.isBlank()) {
+
+            return uploadToCloudinary
+                    .generateVideoAccessUrl(
+                            publicId,
+                            format
+                    );
+        }
+
+        // Existing legacy videos
+        // Temporary compatibility until migration
+
+        return subSection.getVideoUrl();
+    }
+
+
+    // -----------------------------------------------------
     // Find section by ID
+    // -----------------------------------------------------
 
     private Section findSectionById(Long sectionId) {
 
@@ -233,12 +343,15 @@ public class SubSectionImpl implements SubSectionService {
     }
 
 
+    // -----------------------------------------------------
     // Find subsection by ID
+    // -----------------------------------------------------
 
     private SubSection findSubSectionById(
             Long subSectionId) {
 
-        if (subSectionId == null || subSectionId <= 0) {
+        if (subSectionId == null ||
+                subSectionId <= 0) {
 
             throw new BadRequestException(
                     "A valid lecture ID is required"
@@ -256,7 +369,9 @@ public class SubSectionImpl implements SubSectionService {
     }
 
 
+    // -----------------------------------------------------
     // Get currently authenticated user
+    // -----------------------------------------------------
 
     private User getCurrentUser() {
 
@@ -283,7 +398,9 @@ public class SubSectionImpl implements SubSectionService {
     }
 
 
+    // -----------------------------------------------------
     // Verify course ownership
+    // -----------------------------------------------------
 
     private void validateCourseOwnership(Course course) {
 
@@ -302,7 +419,9 @@ public class SubSectionImpl implements SubSectionService {
     }
 
 
+    // -----------------------------------------------------
     // Validate video file
+    // -----------------------------------------------------
 
     private void validateVideo(MultipartFile video) {
 
@@ -313,7 +432,8 @@ public class SubSectionImpl implements SubSectionService {
             );
         }
 
-        String contentType = video.getContentType();
+        String contentType =
+                video.getContentType();
 
         if (contentType == null ||
                 !contentType.startsWith("video/")) {
@@ -323,34 +443,43 @@ public class SubSectionImpl implements SubSectionService {
             );
         }
 
-        long maxSize = 500L * 1024 * 1024;
+        // Use a conservative limit for the free plan
+
+        long maxSize = 100L * 1024 * 1024;
 
         if (video.getSize() > maxSize) {
 
             throw new BadRequestException(
-                    "Video size cannot exceed 500 MB"
+                    "Video size cannot exceed 100 MB"
             );
         }
     }
 
 
-    // Convert entity to DTO
+    // -----------------------------------------------------
+    // Convert entity into instructor response DTO
+    // Called after ownership validation
+    // -----------------------------------------------------
 
     private SubSectionDto mapToSubSectionDto(
             SubSection subSection) {
 
         SubSectionDto dto = new SubSectionDto();
 
-        dto.setId(subSection.getId());
+        dto.setId(
+                subSection.getId()
+        );
 
-        dto.setTitle(subSection.getTitle());
+        dto.setTitle(
+                subSection.getTitle()
+        );
 
         dto.setDescription(
                 subSection.getDescription()
         );
 
         dto.setVideoUrl(
-                subSection.getVideoUrl()
+                generateLectureVideoUrl(subSection)
         );
 
         dto.setDuration(
@@ -363,6 +492,10 @@ public class SubSectionImpl implements SubSectionService {
 
         dto.setSectionId(
                 subSection.getSection().getId()
+        );
+
+        dto.setFreePreview(
+                subSection.isFreePreview()
         );
 
         return dto;

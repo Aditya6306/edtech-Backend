@@ -66,8 +66,8 @@ public class CourseRequestDto {
         message = "Course price is required",
         groups = OnCreate.class
     )
-    @Positive(
-        message = "Course price must be greater than zero"
+    @PositiveOrZero(
+        message = "Course price cannot be negative"
     )
     @Digits(
         integer = 10,

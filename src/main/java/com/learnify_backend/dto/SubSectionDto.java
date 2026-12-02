@@ -78,4 +78,14 @@ public class SubSectionDto {
 
 
     private String videoUrl;
+
+    private Boolean freePreview;
+
+    // Backend endpoint for requesting a temporary video URL
+
+    private String playbackUrl;
+
+    // Whether current user can access this lecture
+
+    private Boolean accessible;
 }

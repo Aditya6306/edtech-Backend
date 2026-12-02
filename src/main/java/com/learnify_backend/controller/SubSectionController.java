@@ -1,14 +1,18 @@
-
 package com.learnify_backend.controller;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.CacheControl;
 
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import com.learnify_backend.dto.SubSectionDto;
+import com.learnify_backend.dto.LecturePlaybackResponse;
+
 import com.learnify_backend.service.SubSectionService;
+import com.learnify_backend.service.LecturePlaybackService;
+
 import com.learnify_backend.validation.OnCreate;
 
 import jakarta.validation.groups.Default;
@@ -23,8 +27,12 @@ public class SubSectionController {
 
     private final SubSectionService subSectionService;
 
+    private final LecturePlaybackService lecturePlaybackService;
 
-    // Create lecture
+
+    // =====================================================
+    // 1. CREATE LECTURE
+    // =====================================================
 
     @PostMapping("/addSubSection")
     public ResponseEntity<SubSectionDto> addSubSection(
@@ -44,7 +52,9 @@ public class SubSectionController {
     }
 
 
-    // Update lecture
+    // =====================================================
+    // 2. UPDATE LECTURE
+    // =====================================================
 
     @PutMapping("/{id}")
     public ResponseEntity<SubSectionDto> updateSubSection(
@@ -64,15 +74,43 @@ public class SubSectionController {
     }
 
 
-    // Delete lecture
+    // =====================================================
+    // 3. DELETE LECTURE
+    // =====================================================
 
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteSubSection(
+
             @PathVariable Long id) {
 
         String response =
                 subSectionService.deleteSubSection(id);
 
         return ResponseEntity.ok(response);
+    }
+
+
+    // =====================================================
+    // 4. GET LECTURE PLAYBACK URL
+    // =====================================================
+
+    @GetMapping("/{id}/playback")
+    public ResponseEntity<LecturePlaybackResponse>
+            getLecturePlayback(
+
+                    @PathVariable Long id) {
+
+        String videoUrl =
+                lecturePlaybackService.getPlaybackUrl(id);
+
+        LecturePlaybackResponse response =
+                new LecturePlaybackResponse(
+                        id,
+                        videoUrl
+                );
+
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(response);
     }
 }
