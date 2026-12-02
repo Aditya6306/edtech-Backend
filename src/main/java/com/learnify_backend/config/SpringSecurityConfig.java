@@ -23,12 +23,11 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import jakarta.servlet.DispatcherType;
 import lombok.AllArgsConstructor;
 import com.learnify_backend.security.Jwt;
 import com.learnify_backend.security.CustomUserDetailsService;
 import com.learnify_backend.security.JwtAuthenticationFilter;
-
-
 
 @Configuration
 @EnableMethodSecurity
@@ -47,21 +46,17 @@ public class SpringSecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
 
         configuration.setAllowedOrigins(
-            List.of("http://localhost:3000")
-        );
+                List.of("http://localhost:3000"));
 
         configuration.setAllowedMethods(
-            List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS")
-        );
+                List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
 
         configuration.setAllowedHeaders(
-            List.of("*")
-        );
+                List.of("*"));
 
         configuration.setAllowCredentials(true);
 
-        UrlBasedCorsConfigurationSource source =
-            new UrlBasedCorsConfigurationSource();
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 
         source.registerCorsConfiguration("/**", configuration);
 
@@ -77,30 +72,148 @@ public class SpringSecurityConfig {
     SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
 
         http
-            .cors(Customizer.withDefaults())
-            .csrf((csrf)->csrf.disable())
-            .authorizeHttpRequests((authz) -> {
-                // authz.requestMatchers(HttpMethod.POST, "/api/**").hasRole("ADMIN");
-                // authz.requestMatchers(HttpMethod.PUT, "/api/**").hasRole("ADMIN");
-                // authz.requestMatchers(HttpMethod.DELETE, "/api/**").hasRole("ADMIN");
-                // authz.requestMatchers(HttpMethod.GET, "/api/**").hasAnyRole("USER", "ADMIN");
-                // authz.requestMatchers(HttpMethod.PATCH, "/api/**").hasAnyRole("USER", "ADMIN");
+                .cors(Customizer.withDefaults())
+                .csrf((csrf) -> csrf.disable())
 
-                // authz.requestMatchers(HttpMethod.GET, "/api/**").permitAll();
-                authz.requestMatchers("/api/auth/**").permitAll();
-                authz.requestMatchers("/api/course/showAllCategories").permitAll();
-                authz.requestMatchers("/api/course/catalog/**").permitAll();
-                authz.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
+                .authorizeHttpRequests(authz -> authz
 
-                authz.anyRequest().authenticated();
-            }).httpBasic(Customizer.withDefaults());
+                        // Allow internal error dispatch
 
-            http.exceptionHandling((exception) -> exception.authenticationEntryPoint(jwtAuthenticationEntryPoint));
+                        .dispatcherTypeMatchers(
+                                DispatcherType.ERROR)
+                        .permitAll()
 
-            http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
-            
+                        // Allow CORS preflight requests
+
+                        .requestMatchers(
+                                HttpMethod.OPTIONS,
+                                "/**")
+                        .permitAll()
+
+                        // ==========================================
+                        // PUBLIC AUTHENTICATION ENDPOINTS
+                        // ==========================================
+
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/auth/register",
+                                "/api/auth/login",
+                                "/api/auth/send-otp")
+                        .permitAll()
+
+                        // ==========================================
+                        // PUBLIC CATALOG ENDPOINTS
+                        // ==========================================
+
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/course/showAllCategories",
+                                "/api/course/catalog/**")
+                        .permitAll()
+
+                        // ==========================================
+                        // ADMIN ENDPOINTS
+                        // ==========================================
+
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/course")
+                        .hasAuthority("ADMIN")
+
+                        // ==========================================
+                        // INSTRUCTOR - COURSE MANAGEMENT
+                        // ==========================================
+
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/course/createCourse")
+                        .hasAuthority("INSTRUCTOR")
+
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/api/course/editCourse")
+                        .hasAuthority("INSTRUCTOR")
+
+                        .requestMatchers(
+                                HttpMethod.DELETE,
+                                "/api/course/deleteCourse")
+                        .hasAuthority("INSTRUCTOR")
+
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/course/getInstructorCourses")
+                        .hasAuthority("INSTRUCTOR")
+
+                        // ==========================================
+                        // INSTRUCTOR - SECTION MANAGEMENT
+                        // ==========================================
+
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/course/section/**")
+                        .hasAuthority("INSTRUCTOR")
+
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/api/course/section/**")
+                        .hasAuthority("INSTRUCTOR")
+
+                        .requestMatchers(
+                                HttpMethod.DELETE,
+                                "/api/course/section/**")
+                        .hasAuthority("INSTRUCTOR")
+
+                        // ==========================================
+                        // INSTRUCTOR - LECTURE MANAGEMENT
+                        // ==========================================
+
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/course/subsection/**")
+                        .hasAuthority("INSTRUCTOR")
+
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/api/course/subsection/**")
+                        .hasAuthority("INSTRUCTOR")
+
+                        .requestMatchers(
+                                HttpMethod.DELETE,
+                                "/api/course/subsection/**")
+
+                        .hasAuthority("INSTRUCTOR")
+
+                        // ==========================================
+                        // REMAINING ENDPOINTS
+                        // ==========================================
+                        // Profile management
+
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/profile/getUserDetails")
+                        .hasAnyAuthority(
+                                "STUDENT",
+                                "INSTRUCTOR",
+                                "ADMIN")
+
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/api/profile/updateProfile",
+                                "/api/profile/updateDisplayPicture")
+                        .hasAnyAuthority(
+                                "STUDENT",
+                                "INSTRUCTOR",
+                                "ADMIN")
+                        .anyRequest().authenticated())
+                .httpBasic(Customizer.withDefaults());
+
+        http.exceptionHandling((exception) -> exception.authenticationEntryPoint(jwtAuthenticationEntryPoint));
+
+        http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+
         return http.build();
     }
+
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
         return configuration.getAuthenticationManager();
@@ -108,18 +221,18 @@ public class SpringSecurityConfig {
 
     // @Bean
     // public UserDetailsService userDetailsService() {
-    //     UserDetails user = User.builder()
-    //         .username("user")
-    //         .password(passwordEncoder().encode("1234"))
-    //         .roles("USER")
-    //         .build();
+    // UserDetails user = User.builder()
+    // .username("user")
+    // .password(passwordEncoder().encode("1234"))
+    // .roles("USER")
+    // .build();
 
-    //     UserDetails admin = User.builder()
-    //         .username("admin")
-    //         .password(passwordEncoder().encode("admin"))
-    //         .roles("ADMIN")
-    //         .build();
+    // UserDetails admin = User.builder()
+    // .username("admin")
+    // .password(passwordEncoder().encode("admin"))
+    // .roles("ADMIN")
+    // .build();
 
-    //     return new InMemoryUserDetailsManager(user, admin);
+    // return new InMemoryUserDetailsManager(user, admin);
     // }
 }

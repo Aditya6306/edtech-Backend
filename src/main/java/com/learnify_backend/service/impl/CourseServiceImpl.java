@@ -10,7 +10,7 @@ import com.learnify_backend.dto.RatingAndReviewDto;
 import com.learnify_backend.dto.ReviewerDto;
 import com.learnify_backend.dto.SectionDto;
 import com.learnify_backend.dto.SubSectionDto;
-
+import org.springframework.transaction.annotation.Transactional;
 import com.learnify_backend.entity.Course;
 import com.learnify_backend.entity.User;
 import com.learnify_backend.entity.Category;
@@ -127,7 +127,7 @@ public class CourseServiceImpl implements CourseService {
     @Override
     public List<CourseResponseDto> getAllCourses() {
 
-        List<Course> courses = courseRepository.findAll();
+        List<Course> courses = courseRepository.findByStatus("Published");
 
         return courses.stream()
                 .map(this::mapToCourseResponse)
@@ -139,9 +139,12 @@ public class CourseServiceImpl implements CourseService {
     // =====================================================
 
     @Override
+    @Transactional(readOnly = true)
     public CourseResponseDto getCourseById(Long id) {
 
         Course course = findCourseById(id);
+
+        validateCourseVisibility(course);
 
         return mapToCourseResponse(course);
     }
@@ -151,6 +154,7 @@ public class CourseServiceImpl implements CourseService {
     // =====================================================
 
     @Override
+    @Transactional
     public CourseResponseDto editCourse(
             CourseRequestDto courseRequestDto) {
 
@@ -235,6 +239,10 @@ public class CourseServiceImpl implements CourseService {
             course.setThumbnail(imageUrl);
         }
 
+        if ("Published".equals(course.getStatus())) {
+            validateCourseForPublishing(course);
+        }
+
         // Save updated course
         Course updatedCourse = courseRepository.save(course);
 
@@ -270,7 +278,9 @@ public class CourseServiceImpl implements CourseService {
         // Verify category exists
         findCategoryById(categoryId);
 
-        List<Course> courses = courseRepository.findByCategory_Id(categoryId);
+        List<Course> courses = courseRepository.findByCategoryIdAndStatus(
+                categoryId,
+                "Published");
 
         return courses.stream()
                 .map(this::mapToCourseResponse)
@@ -303,6 +313,7 @@ public class CourseServiceImpl implements CourseService {
             Long courseId) {
 
         Course course = findCourseById(courseId);
+        validateCourseVisibility(course);
 
         CourseDetailsDto courseDetails = new CourseDetailsDto();
 
@@ -611,34 +622,172 @@ public class CourseServiceImpl implements CourseService {
         }
     }
 
+    private void validateCourseForPublishing(Course course) {
+
+        if (course.getCourseName() == null ||
+                course.getCourseName().isBlank()) {
+
+            throw new BadRequestException(
+                    "Course title is required before publishing");
+        }
+
+        if (course.getCourseDescription() == null ||
+                course.getCourseDescription().isBlank()) {
+
+            throw new BadRequestException(
+                    "Course description is required before publishing");
+        }
+
+        if (course.getWhatYouWillLearn() == null ||
+                course.getWhatYouWillLearn().isBlank()) {
+
+            throw new BadRequestException(
+                    "Course benefits are required before publishing");
+        }
+
+        if (course.getPrice() == null ||
+                !Double.isFinite(course.getPrice()) ||
+                course.getPrice() <= 0) {
+
+            throw new BadRequestException(
+                    "A valid course price is required before publishing");
+        }
+
+        if (course.getCategory() == null) {
+
+            throw new BadRequestException(
+                    "Course category is required before publishing");
+        }
+
+        if (course.getThumbnail() == null ||
+                course.getThumbnail().isBlank()) {
+
+            throw new BadRequestException(
+                    "Course thumbnail is required before publishing");
+        }
+
+        if (course.getSections() == null ||
+                course.getSections().isEmpty()) {
+
+            throw new BadRequestException(
+                    "Please add at least one section before publishing");
+        }
+
+        for (Section section : course.getSections()) {
+
+            if (section.getSubSections() == null ||
+                    section.getSubSections().isEmpty()) {
+
+                throw new BadRequestException(
+                        "Please add at least one lecture in section: "
+                                + section.getSectionName());
+            }
+
+            for (SubSection lecture : section.getSubSections()) {
+
+                if (lecture.getVideoUrl() == null ||
+                        lecture.getVideoUrl().isBlank()) {
+
+                    throw new BadRequestException(
+                            "Video is missing for lecture: "
+                                    + lecture.getTitle());
+                }
+            }
+        }
+    }
+
     // Convert Course entity into CourseResponseDto
 
     private CourseResponseDto mapToCourseResponse(
             Course course) {
 
-        CourseResponseDto responseDto = modelMapper.map(
-                course,
-                CourseResponseDto.class);
+        CourseResponseDto dto = new CourseResponseDto();
 
-        responseDto.setWhatYouWillLearn(
+        dto.setId(course.getId());
+
+        dto.setCourseName(course.getCourseName());
+
+        dto.setCourseDescription(
+                course.getCourseDescription());
+
+        dto.setWhatYouWillLearn(
                 course.getWhatYouWillLearn());
+
+        dto.setPrice(course.getPrice());
+
+        dto.setStatus(course.getStatus());
+
+        dto.setThumbnail(course.getThumbnail());
 
         if (course.getCategory() != null) {
 
-            responseDto.setCategoryId(
+            dto.setCategoryId(
                     course.getCategory().getId());
 
-            responseDto.setCategoryName(
+            dto.setCategoryName(
                     course.getCategory().getName());
         }
 
-        if (responseDto.getCourseContent() == null) {
+        List<SectionDto> sectionDtos = new ArrayList<>();
 
-            responseDto.setCourseContent(
-                    new ArrayList<>());
+        if (course.getSections() != null) {
+
+            for (Section section : course.getSections()) {
+
+                SectionDto sectionDto = new SectionDto();
+
+                sectionDto.setId(section.getId());
+
+                sectionDto.setSectionName(
+                        section.getSectionName());
+
+                sectionDto.setCourseId(course.getId());
+
+                List<SubSectionDto> lectureDtos = new ArrayList<>();
+
+                if (section.getSubSections() != null) {
+
+                    for (SubSection lecture : section.getSubSections()) {
+
+                        SubSectionDto lectureDto = new SubSectionDto();
+
+                        lectureDto.setId(lecture.getId());
+
+                        lectureDto.setTitle(
+                                lecture.getTitle());
+
+                        lectureDto.setDescription(
+                                lecture.getDescription());
+
+                        lectureDto.setVideoUrl(
+                                lecture.getVideoUrl());
+
+                        lectureDto.setDuration(
+                                lecture.getDuration());
+
+                        lectureDto.setOrderIndex(
+                                lecture.getOrderIndex());
+
+                        lectureDto.setSectionId(
+                                section.getId());
+
+                        lectureDtos.add(lectureDto);
+                    }
+                }
+
+                lectureDtos.sort(
+                        java.util.Comparator.comparingInt(
+                                SubSectionDto::getOrderIndex));
+
+                sectionDto.setSubSections(lectureDtos);
+
+                sectionDtos.add(sectionDto);
+            }
         }
 
-        return responseDto;
+        dto.setCourseContent(sectionDtos);
+
+        return dto;
     }
 
     // Convert duration in seconds into readable format
@@ -670,5 +819,34 @@ public class CourseServiceImpl implements CourseService {
         return String.format(
                 "%ds",
                 seconds);
+    }
+
+    private void validateCourseVisibility(Course course) {
+
+        if ("Published".equals(course.getStatus())) {
+            return;
+        }
+
+        Authentication authentication = SecurityContextHolder.getContext()
+                .getAuthentication();
+
+        if (authentication == null ||
+                !authentication.isAuthenticated() ||
+                authentication instanceof AnonymousAuthenticationToken) {
+
+            throw new ResourceNotFoundException(
+                    "Course not found");
+        }
+
+        User currentUser = getCurrentUser();
+
+        if (course.getInstructor() == null ||
+                !Objects.equals(
+                        course.getInstructor().getId(),
+                        currentUser.getId())) {
+
+            throw new ResourceNotFoundException(
+                    "Course not found");
+        }
     }
 }

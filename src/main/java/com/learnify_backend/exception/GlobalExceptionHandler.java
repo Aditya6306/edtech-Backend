@@ -12,6 +12,9 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.security.authentication.BadCredentialsException;
+
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
@@ -22,8 +25,9 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.AuthenticationException;
-
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.ErrorResponseException;
 
 import java.time.LocalDateTime;
@@ -180,6 +184,21 @@ public class GlobalExceptionHandler {
                                 request);
         }
 
+        @ExceptionHandler({
+                        BadCredentialsException.class,
+                        UsernameNotFoundException.class
+        })
+        public ResponseEntity<ErrorResponse> handleBadCredentials(
+                        AuthenticationException ex,
+                        HttpServletRequest request) {
+
+                return buildResponse(
+                                HttpStatus.UNAUTHORIZED,
+                                "Invalid email or password",
+                                Map.of(),
+                                request);
+        }
+
         // 8. Authorization errors raised inside MVC
         @ExceptionHandler(AccessDeniedException.class)
         public ResponseEntity<ErrorResponse> handleAccessDenied(
@@ -291,5 +310,17 @@ public class GlobalExceptionHandler {
                         default ->
                                 "Invalid value for " + field;
                 };
+        }
+
+        @ExceptionHandler(ConflictException.class)
+        public ResponseEntity<ErrorResponse> handleConflict(
+                        ConflictException ex,
+                        HttpServletRequest request) {
+
+                return buildResponse(
+                                HttpStatus.CONFLICT,
+                                ex.getMessage(),
+                                Map.of(),
+                                request);
         }
 }

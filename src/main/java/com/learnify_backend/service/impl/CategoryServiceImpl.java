@@ -42,7 +42,11 @@ public class CategoryServiceImpl implements CategoryService{
         
         List<CategoryDto> categoryDtosWithCourses = new ArrayList<>();
         for(Category category : categories){
-            List<Course> courses = courseRepository.findByCategoryId(category.getId());
+            List<Course> courses =
+        courseRepository.findByCategoryIdAndStatus(
+                category.getId(),
+                "Published"
+        );
             List<CourseResponseDto> courseResponseDtos = new ArrayList<>();
             for(Course course : courses){
                 CourseResponseDto courseResponseDto = modelMapper.map(course, CourseResponseDto.class);
@@ -64,7 +68,11 @@ public class CategoryServiceImpl implements CategoryService{
         Category category = categoryRepository.findById(categoryId)
                 .orElseThrow(() -> new RuntimeException("Category not found"));
 
-        List<Course> courses = courseRepository.findByCategoryId(categoryId);
+        List<Course> courses =
+                courseRepository.findByCategoryIdAndStatus(
+                        categoryId,
+                        "Published"
+                );
 
         List<CourseResponseDto> courseResponseDtos = new ArrayList<>();
 
@@ -92,7 +100,10 @@ public class CategoryServiceImpl implements CategoryService{
                 .orElseThrow(() -> new RuntimeException("No different category found"));
 
         List<Course> courses =
-                courseRepository.findByCategoryId(differentCategory.getId());
+                courseRepository.findByCategoryIdAndStatus(
+                        differentCategory.getId(),
+                        "Published"
+                );
 
         List<CourseResponseDto> courseResponseDtos = new ArrayList<>();
 

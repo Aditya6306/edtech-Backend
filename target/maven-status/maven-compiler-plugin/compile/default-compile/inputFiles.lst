@@ -4,6 +4,7 @@ E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\config\S
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\controller\AuthController.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\controller\CategoryController.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\controller\CourseController.java
+E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\controller\ProfileController.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\controller\SectionController.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\controller\SubSectionController.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\controller\UserController.java
@@ -18,11 +19,13 @@ E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\dto\Inst
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\dto\JwtAuthResponse.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\dto\LoginDto.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\dto\OtpDto.java
+E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\dto\ProfileDetailsDto.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\dto\RatingAndReviewDto.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\dto\RegisterDto.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\dto\ReviewerDto.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\dto\SectionDto.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\dto\SubSectionDto.java
+E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\dto\UpdateProfileRequestDto.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\dto\UserCourseDto.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\dto\UserDashBoardDto.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\dto\UserDto.java
@@ -38,6 +41,7 @@ E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\entity\S
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\entity\User.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\enums\AccountType.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\exception\BadRequestException.java
+E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\exception\ConflictException.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\exception\ErrorResponse.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\exception\GlobalExceptionHandler.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\exception\ResourceNotFoundException.java
@@ -46,6 +50,7 @@ E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\reposito
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\repository\CourseProgressRepository.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\repository\CourseRepository.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\repository\OtpRepository.java
+E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\repository\ProfileRepository.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\repository\RatingAndReviewRepository.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\repository\RoleRepository.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\repository\SectionRepository.java
@@ -62,12 +67,15 @@ E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\service\
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\service\impl\AuthServiceImpl.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\service\impl\CategoryServiceImpl.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\service\impl\CourseServiceImpl.java
+E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\service\impl\ProfileServiceImpl.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\service\impl\SectionServiceImpl.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\service\impl\SubSectionImpl.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\service\impl\UserServiceImpl.java
+E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\service\ProfileService.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\service\SectionService.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\service\SubSectionService.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\service\UploadToCloudinary.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\service\UserService.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\utils\OtpUtil.java
+E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\utils\UserMapper.java
 E:\learnify-backend\learnify-backend\src\main\java\com\learnify_backend\validation\OnCreate.java
